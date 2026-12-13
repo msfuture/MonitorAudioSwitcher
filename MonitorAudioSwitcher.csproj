@@ -11,6 +11,12 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <AssemblyName>MonitorAudioSwitcher</AssemblyName>
     <RootNamespace>MonitorAudioSwitcher</RootNamespace>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
   </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Zusätzlich eingebettet, damit Fenster und Taskleiste dasselbe Icon zeigen -->
+    <EmbeddedResource Include="Assets\app.ico" LogicalName="app.ico" />
+  </ItemGroup>
 
 </Project>

@@ -31,3 +31,7 @@ MonitorAudioSwitcher.exe --profile "Profilname"
 Groß-/Kleinschreibung spielt keine Rolle. Ist der Name unbekannt, werden die vorhandenen Profile angezeigt.
 
 Profile liegen in `%APPDATA%\MonitorAudioSwitcher\profiles.json`.
+
+## Icon
+
+`Assets/app.ico` enthält alle Windows-Größen (16–256 px) und ist als EXE- und Fenster-Icon hinterlegt. Die Vorlagen liegen als `Assets/icon.svg` (ab 32 px) und `Assets/icon-small.svg` (16–24 px) daneben.

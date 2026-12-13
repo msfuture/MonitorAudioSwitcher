@@ -34,6 +34,9 @@ public class MainForm : Form
         MinimumSize = new Size(420, 300);
         CancelButton = _btnCancel;
 
+        using (var icon = typeof(MainForm).Assembly.GetManifestResourceStream("app.ico"))
+            if (icon != null) Icon = new Icon(icon);
+
         var buttons = new FlowLayoutPanel
         {
             Dock = DockStyle.Bottom,
