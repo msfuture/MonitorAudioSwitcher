@@ -7,14 +7,23 @@ internal static class Program
     {
         ApplicationConfiguration.Initialize();
 
-        // Optional: Profil direkt per Kommandozeile laden, z.B. MonitorAudioSwitcher.exe "Gaming"
-        if (args.Length > 0)
+        // Profil direkt per Kommandozeile laden, ohne Auswahlfenster:
+        //   MonitorAudioSwitcher.exe "Gaming"
+        //   MonitorAudioSwitcher.exe --profile "Gaming"   (auch -p oder /p)
+        var argList = args.ToList();
+        if (argList.Count > 0 && argList[0] is "--profile" or "-p" or "/p")
+            argList.RemoveAt(0);
+
+        if (argList.Count > 0)
         {
-            var name = string.Join(" ", args);
-            var profile = ProfileStore.Load().FirstOrDefault(p => string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase));
+            var name = string.Join(" ", argList).Trim();
+            var profiles = ProfileStore.Load();
+            var profile = profiles.FirstOrDefault(p => string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase));
             if (profile == null)
             {
-                MessageBox.Show($"Profil \"{name}\" nicht gefunden.", "Monitor/Audio Switcher", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                var available = profiles.Count > 0 ? string.Join("\n", profiles.Select(p => "  • " + p.Name)) : "  (keine)";
+                MessageBox.Show($"Profil \"{name}\" nicht gefunden.\n\nVorhandene Profile:\n{available}",
+                    "Monitor/Audio Switcher", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 return;
             }
             try

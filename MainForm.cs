@@ -2,12 +2,27 @@ namespace MonitorAudioSwitcher;
 
 public class MainForm : Form
 {
-    private readonly ListBox _list = new() { Dock = DockStyle.Fill, IntegralHeight = false, Font = new Font("Segoe UI", 11f) };
-    private readonly Label _details = new() { Dock = DockStyle.Bottom, Height = 60, Padding = new Padding(4), ForeColor = SystemColors.GrayText };
-    private readonly Button _btnLoad = new() { Text = "Profil laden", Width = 130, Height = 32 };
-    private readonly Button _btnSave = new() { Text = "Aktuelles Setup speichern…", Width = 200, Height = 32 };
-    private readonly Button _btnDelete = new() { Text = "Löschen", Width = 90, Height = 32 };
-    private readonly Button _btnCancel = new() { Text = "Abbrechen", Width = 100, Height = 32 };
+    private readonly FlowLayoutPanel _tiles = new()
+    {
+        Dock = DockStyle.Fill,
+        AutoScroll = true,
+        FlowDirection = FlowDirection.LeftToRight,
+        WrapContents = true,
+        Padding = new Padding(10),
+    };
+    private readonly Label _empty = new()
+    {
+        Dock = DockStyle.Fill,
+        TextAlign = ContentAlignment.MiddleCenter,
+        ForeColor = SystemColors.GrayText,
+        Font = new Font("Segoe UI", 11f),
+        Text = "Noch keine Profile vorhanden.\r\nRichte Monitore und Audio wie gewünscht ein und klicke auf \"Aktuelles Setup speichern…\".",
+    };
+    private readonly Button _btnSave = new() { Text = "Aktuelles Setup speichern…", Width = 220, Height = 36 };
+    private readonly Button _btnCancel = new() { Text = "Abbrechen", Width = 110, Height = 36 };
+
+    private static readonly Font TitleFont = new("Segoe UI", 16f, FontStyle.Bold);
+    private static readonly Font InfoFont = new("Segoe UI", 9f);
 
     private List<Profile> _profiles = new();
 
@@ -15,40 +30,40 @@ public class MainForm : Form
     {
         Text = "Monitor/Audio Switcher – Profil wählen";
         StartPosition = FormStartPosition.CenterScreen;
-        ClientSize = new Size(560, 380);
-        MinimumSize = new Size(500, 300);
-        KeyPreview = true;
-        AcceptButton = _btnLoad;
+        ClientSize = new Size(760, 480);
+        MinimumSize = new Size(420, 300);
         CancelButton = _btnCancel;
 
         var buttons = new FlowLayoutPanel
         {
             Dock = DockStyle.Bottom,
-            Height = 48,
-            Padding = new Padding(6),
+            Height = 52,
+            Padding = new Padding(8),
             FlowDirection = FlowDirection.LeftToRight,
         };
-        buttons.Controls.AddRange([_btnLoad, _btnSave, _btnDelete, _btnCancel]);
+        buttons.Controls.AddRange([_btnSave, _btnCancel]);
 
-        var content = new Panel { Dock = DockStyle.Fill, Padding = new Padding(10) };
-        content.Controls.Add(_list);
-        content.Controls.Add(_details);
+        var hint = new Label
+        {
+            Dock = DockStyle.Top,
+            Height = 28,
+            Padding = new Padding(14, 8, 0, 0),
+            ForeColor = SystemColors.GrayText,
+            Text = "Klick auf ein Profil lädt es sofort. Rechtsklick: Überschreiben / Löschen.",
+        };
 
-        Controls.Add(content);
+        Controls.Add(_tiles);
+        Controls.Add(_empty);
+        Controls.Add(hint);
         Controls.Add(buttons);
 
-        _list.SelectedIndexChanged += (_, _) => UpdateDetails();
-        _list.DoubleClick += (_, _) => LoadSelected();
-        _btnLoad.Click += (_, _) => LoadSelected();
-        _btnSave.Click += (_, _) => SaveCurrent();
-        _btnDelete.Click += (_, _) => DeleteSelected();
+        _btnSave.Click += (_, _) => SaveCurrent(null);
         _btnCancel.Click += (_, _) => Close();
-        KeyDown += (_, e) => { if (e.KeyCode == Keys.Delete && _list.Focused) DeleteSelected(); };
 
-        RefreshList();
+        RefreshTiles();
     }
 
-    private void RefreshList(string? select = null)
+    private void RefreshTiles()
     {
         try { _profiles = ProfileStore.Load(); }
         catch (Exception ex)
@@ -58,32 +73,58 @@ public class MainForm : Form
             _profiles = new();
         }
 
-        _list.BeginUpdate();
-        _list.Items.Clear();
-        foreach (var p in _profiles) _list.Items.Add(p);
-        _list.EndUpdate();
+        _tiles.SuspendLayout();
+        foreach (Control c in _tiles.Controls.Cast<Control>().ToList()) c.Dispose();
+        _tiles.Controls.Clear();
+        foreach (var p in _profiles) _tiles.Controls.Add(CreateTile(p));
+        _tiles.ResumeLayout();
 
-        if (_list.Items.Count > 0)
+        _tiles.Visible = _profiles.Count > 0;
+        _empty.Visible = _profiles.Count == 0;
+        if (_tiles.Controls.Count > 0) _tiles.Controls[0].Focus();
+    }
+
+    private Button CreateTile(Profile p)
+    {
+        var tile = new Button
         {
-            int idx = select == null ? 0 : Math.Max(0, _profiles.FindIndex(p => p.Name == select));
-            _list.SelectedIndex = idx;
-        }
-        UpdateDetails();
+            Width = 340,
+            Height = 130,
+            Margin = new Padding(8),
+            FlatStyle = FlatStyle.Flat,
+            BackColor = SystemColors.Window,
+            Cursor = Cursors.Hand,
+            Tag = p,
+        };
+        tile.FlatAppearance.BorderColor = SystemColors.ControlDark;
+        tile.FlatAppearance.MouseOverBackColor = Color.FromArgb(229, 241, 251);
+        tile.FlatAppearance.MouseDownBackColor = Color.FromArgb(204, 228, 247);
+
+        // Name groß, darunter Monitore und Audiogerät klein.
+        tile.Paint += (_, e) =>
+        {
+            var r = tile.ClientRectangle;
+            r.Inflate(-14, -12);
+            TextRenderer.DrawText(e.Graphics, p.Name, TitleFont, new Rectangle(r.X, r.Y, r.Width, 36),
+                SystemColors.ControlText, TextFormatFlags.Left | TextFormatFlags.EndEllipsis);
+            TextRenderer.DrawText(e.Graphics, p.Summary, InfoFont, new Rectangle(r.X, r.Y + 42, r.Width, r.Height - 42),
+                SystemColors.GrayText, TextFormatFlags.Left | TextFormatFlags.WordBreak | TextFormatFlags.EndEllipsis);
+        };
+
+        tile.Click += (_, _) => LoadProfile(p);
+
+        var menu = new ContextMenuStrip();
+        menu.Items.Add("Laden", null, (_, _) => LoadProfile(p));
+        menu.Items.Add("Mit aktuellem Setup überschreiben", null, (_, _) => SaveCurrent(p.Name));
+        menu.Items.Add(new ToolStripSeparator());
+        menu.Items.Add("Löschen", null, (_, _) => DeleteProfile(p));
+        tile.ContextMenuStrip = menu;
+
+        return tile;
     }
 
-    private void UpdateDetails()
+    private void LoadProfile(Profile p)
     {
-        var p = _list.SelectedItem as Profile;
-        _btnLoad.Enabled = _btnDelete.Enabled = p != null;
-        _details.Text = p?.Summary ?? (_profiles.Count == 0
-            ? "Noch keine Profile vorhanden. Richte Monitore und Audio wie gewünscht ein und klicke auf \"Aktuelles Setup speichern…\"."
-            : "");
-    }
-
-    private void LoadSelected()
-    {
-        if (_list.SelectedItem is not Profile p) return;
-
         UseWaitCursor = true;
         Enabled = false;
         try
@@ -100,21 +141,31 @@ public class MainForm : Form
         }
         finally
         {
-            Enabled = true;
-            UseWaitCursor = false;
+            if (!IsDisposed)
+            {
+                Enabled = true;
+                UseWaitCursor = false;
+            }
         }
     }
 
-    private void SaveCurrent()
+    /// <param name="overwriteName">Name eines bestehenden Profils, das ohne Nachfrage überschrieben wird; null = nach Namen fragen.</param>
+    private void SaveCurrent(string? overwriteName)
     {
-        var name = Prompt("Name für das neue Profil:", (_list.SelectedItem as Profile)?.Name ?? "");
-        if (string.IsNullOrWhiteSpace(name)) return;
-        name = name.Trim();
+        string? name = overwriteName;
+        if (name == null)
+        {
+            name = Prompt("Name für das neue Profil:", "");
+            if (string.IsNullOrWhiteSpace(name)) return;
+            name = name.Trim();
+        }
 
         int existing = _profiles.FindIndex(p => string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase));
+        string question = overwriteName != null
+            ? $"Profil \"{name}\" mit dem aktuellen Setup überschreiben?"
+            : $"Profil \"{name}\" existiert bereits. Überschreiben?";
         if (existing >= 0 &&
-            MessageBox.Show($"Profil \"{name}\" existiert bereits. Überschreiben?", Text,
-                MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
+            MessageBox.Show(question, Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
             return;
 
         try
@@ -123,7 +174,7 @@ public class MainForm : Form
             if (existing >= 0) _profiles[existing] = profile;
             else _profiles.Add(profile);
             ProfileStore.Save(_profiles);
-            RefreshList(name);
+            RefreshTiles();
         }
         catch (Exception ex)
         {
@@ -132,14 +183,13 @@ public class MainForm : Form
         }
     }
 
-    private void DeleteSelected()
+    private void DeleteProfile(Profile p)
     {
-        if (_list.SelectedItem is not Profile p) return;
         if (MessageBox.Show($"Profil \"{p.Name}\" löschen?", Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
             return;
         _profiles.Remove(p);
         ProfileStore.Save(_profiles);
-        RefreshList();
+        RefreshTiles();
     }
 
     private string? Prompt(string message, string defaultValue)

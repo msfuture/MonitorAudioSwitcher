@@ -15,9 +15,19 @@ Die EXE liegt danach in `bin\Release\net8.0-windows\win-x64\publish\`.
 1. Monitore (an/aus, Anordnung, Auflösung, Hauptbildschirm) und Audioausgabe in Windows wie gewünscht einstellen.
 2. Programm starten → **Aktuelles Setup speichern…** → Namen eingeben.
 3. Für weitere Setups wiederholen.
-4. Zum Wechseln: Programm starten, Profil wählen, **Profil laden** (oder Doppelklick / Enter).
-   Das Programm stellt um und beendet sich.
+4. Zum Wechseln: Programm starten und auf die Kachel des gewünschten Profils klicken.
+   Das Programm stellt sofort um und beendet sich.
+5. Rechtsklick auf eine Kachel: Profil mit dem aktuellen Setup überschreiben oder löschen.
 
-Direkt per Verknüpfung, ohne Auswahlfenster: `MonitorAudioSwitcher.exe "Profilname"`
+### Kommandozeile
+
+Profil direkt laden, ohne Auswahlfenster (z.B. für eine Desktop-Verknüpfung oder ein Tastenkürzel):
+
+```
+MonitorAudioSwitcher.exe "Profilname"
+MonitorAudioSwitcher.exe --profile "Profilname"
+```
+
+Groß-/Kleinschreibung spielt keine Rolle. Ist der Name unbekannt, werden die vorhandenen Profile angezeigt.
 
 Profile liegen in `%APPDATA%\MonitorAudioSwitcher\profiles.json`.
