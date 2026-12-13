@@ -9,8 +9,6 @@ Fertige Builds gibt es unter **Releases**:
 - `…-self-contained.zip`: läuft ohne installiertes .NET (größer).
 - `…-framework-dependent.zip`: klein, benötigt die [.NET 8 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/8.0).
 
-Neues Release: Auf GitHub unter *Releases → Draft a new release* einen Tag wie `v1.2.0` anlegen und veröffentlichen. Der Workflow `.github/workflows/release.yml` baut dann automatisch beide Varianten (Version aus dem Tag) und hängt sie an das Release.
-
 ## Bauen
 
 ```
